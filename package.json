@@ -1,0 +1,18 @@
+{
+  "name": "web1-project",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Ten static HTML pages matching the Web1 course demo.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node --watch src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "27.4.0"
+  }
+}
