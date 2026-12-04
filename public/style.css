@@ -1278,3 +1278,18 @@
     }
   }
 }
+
+.profile-dialog { margin: auto; width: min(28rem, calc(100% - 2rem)); padding: 1.5rem; border: 1px solid #ddd; border-radius: .75rem; background: #fff; color: #333; }
+.profile-dialog::backdrop { background: rgb(0 0 0 / .5); }
+.profile-dialog label { display: block; margin-top: 1rem; }
+.profile-dialog input { display: block; width: 100%; padding: .65rem; border: 1px solid #ccc; border-radius: .4rem; }
+.profile-dialog input[readonly] { background: #f3f4f6; }
+.profile-dialog button { padding: .6rem 1rem; border-radius: .4rem; background: #0891b2; color: white; cursor: pointer; }
+.profile-dialog button:disabled { opacity: .5; }
+.profile-dialog #user-message { color: #b91c1c; }
+
+.profile-dialog #profile-cancel { color: #374151; background: #f3f4f6; border: 1px solid #d1d5db; }
+.profile-dialog #profile-close { color: #6b7280; background: transparent; padding: 0; width: 2.25rem; height: 2.25rem; font-size: 1.5rem; }
+.profile-dialog label { font-size: .875rem; font-weight: 500; margin-bottom: .625rem; }
+.profile-dialog input { font-size: .875rem; }
+.profile-dialog form > .flex > button { flex: 1; }

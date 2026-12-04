@@ -6,24 +6,10 @@ document.querySelectorAll('header a, footer a').forEach(link => {
     link.classList.add('active'); link.setAttribute('aria-current', 'page');
   }
 });
-// Remaining forms demonstrate layout and validation.
-document.querySelectorAll('form').forEach(form => {
-  if (/search\.html$/.test(form.getAttribute('action') || '')) return;
-  if (['subscribe-form', 'contact-form', 'form-add-comment'].includes(form.id)) {
-    form.addEventListener('submit', event => event.preventDefault());
-    return;
-  }
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    showToast('info', 'Static preview: this form is not connected yet. Nothing has been submitted.');
-  });
+// JavaScript handles these forms without submitting to the static server.
+document.querySelectorAll('#subscribe-form, #contact-form, #form-add-comment').forEach(form => {
+  form.addEventListener('submit', event => event.preventDefault());
 });
-const password = document.getElementById('password');
-const confirmPassword = document.getElementById('confirm-password');
-if (password && confirmPassword) {
-  const validate = () => confirmPassword.setCustomValidity(password.value === confirmPassword.value ? '' : 'Passwords must match!');
-  password.addEventListener('input', validate); confirmPassword.addEventListener('input', validate);
-}
 document.getElementById('products')?.addEventListener('mouseover', event => {
   if (event.target.tagName === 'IMG') { event.target.dataset.originalSrc ||= event.target.getAttribute('src'); event.target.src = event.target.dataset.originalSrc.replace(/\.png$/, '-active.png'); }
 });

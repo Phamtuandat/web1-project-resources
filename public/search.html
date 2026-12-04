@@ -155,12 +155,11 @@
 
 <script src="js/toast.js"></script><script src="js/ui.js"></script>
 <script type="module">
-import { fetchPublicContent, renderView } from './js/23880218.js';
+import { fetchSearchResults, renderView } from './js/23880218.js';
 (async function () {
   try {
-    const { information } = await fetchPublicContent();
     const keyword = (new URLSearchParams(location.search).get('keyword') || '').trim().toLocaleLowerCase();
-    const items = information.filter(item => [item.title, item.summaryText, item.descriptionText].join(' ').toLocaleLowerCase().includes(keyword));
+    const items = await fetchSearchResults(keyword);
     renderView('results-template', 'results', { items });
   } catch (error) { console.error(error); document.getElementById('results').textContent = 'Unable to load results. Please try again later.'; }
 })();

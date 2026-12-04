@@ -1,24 +1,52 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/+esm';
 import Handlebars from 'https://cdn.jsdelivr.net/npm/handlebars@4.7.8/+esm';
-import { getHomeContent, getDetail, getAboutContent, getPublicContent, getComments, insertComment, insertContact, insertSubscription } from './api/database.js';
+import { initAuth } from './auth.js';
+import { getHomeContent, getDetail, getAboutContent, getPublicContent, getComments, insertComment, insertContact, insertSubscription, getBlogPage, getSearchResults } from './api/database.js';
 
 const supabaseUrl = 'https://hfhxhdzedhzseznbjhsz.supabase.co';
 const supabasePublishableKey = 'sb_publishable_fWLTLohWYdIeY3AlgPnfAg_5EJ-LDhn';
 
 export const supabase = createClient(supabaseUrl, supabasePublishableKey);
+initAuth(supabase.auth);
 
 export async function fetchPublicContent() {
   const { information, categories } = await getPublicContent(supabase);
-  return { information: information.map(item => ({
+  return { information: decorateContent(information, categories), categories };
+}
+
+function decorateContent(information, categories = []) {
+  return information.map(item => ({
     ...item,
+    date: formatDate(item.created_at),
+    authorName: item.author?.name || 'Anonymous',
+    commentCount: item.comments?.length || 0,
+    categoryName: categories.find(category => category.id === item.category_id)?.name || '',
     summaryText: new DOMParser().parseFromString(item.summary || '', 'text/html').body.textContent,
     descriptionText: new DOMParser().parseFromString(item.description || '', 'text/html').body.textContent,
     isBlog: categories.some(category => category.id === item.category_id && category.type === 'blogs'),
-  })), categories };
+  }));
+}
+
+export async function fetchBlogPage(options) {
+  const result = await getBlogPage(supabase, options);
+  return { ...result, information: decorateContent(result.information, result.categories) };
+}
+
+export async function fetchSearchResults(keyword) {
+  return decorateContent(await getSearchResults(supabase, keyword));
 }
 
 export async function fetchComments(id) {
-  return getComments(supabase, Number(id));
+  return (await getComments(supabase, Number(id))).map(item => ({ ...item,
+    authorName: item.author?.name || 'Anonymous',
+    date: formatDate(item.created_at),
+  }));
+}
+
+function formatDate(value) {
+  return new Date(value).toLocaleDateString('en-US', {
+    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'Asia/Ho_Chi_Minh',
+  });
 }
 
 export async function postComment(id, message) {

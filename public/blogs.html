@@ -101,11 +101,11 @@
       </div>
     </section>
     <script id="categories-template" type="text/x-handlebars-template">
-<li id="categoryAll"><a href="{{base}}" class="read-more">Show All</a></li>
-{{#each items}}<li id="category{{id}}"><a href="{{../base}}?category={{id}}" class="read-more">{{name}}</a></li>{{/each}}
+<li id="categoryAll" class="flex items-center gap-2"><img src="images/marker1.png" alt=""><a href="{{base}}" class="read-more">Show All</a></li>
+{{#each items}}<li id="category{{id}}" class="flex items-center gap-2"><img src="images/marker1.png" alt=""><a href="{{../base}}?category={{id}}" class="read-more">{{name}}</a></li>{{/each}}
 </script>
     <script id="blogs-template" type="text/x-handlebars-template">
-    {{#each items}}<article class="py-4 clear-both"><h2 class="text-3xl font-heading"><a href="blog-details.html?id={{id}}">{{title}}</a></h2>{{#if thumbpath}}<img src="{{thumbpath}}" alt="{{title}}" class="float-start mb-8 me-8 rounded-xl">{{/if}}<p class="text-justify">{{summaryText}}</p><a href="blog-details.html?id={{id}}" class="read-more">Read more...</a></article>{{else}}<p>No results found.</p>{{/each}}
+    {{#each items}}<article class="py-4 clear-both"><h2 class="text-3xl font-heading"><a href="blog-details.html?id={{id}}">{{title}}</a></h2><p class="text-sm py-2">by {{authorName}} in <a href="blogs.html?category={{category_id}}" class="read-more">{{categoryName}}</a> on {{date}} · <a href="blog-details.html?id={{id}}#comments">{{commentCount}} comments</a></p>{{#if thumbpath}}<a href="blog-details.html?id={{id}}"><img src="{{thumbpath}}" alt="{{title}}" class="float-start mb-8 me-8 rounded-xl"></a>{{/if}}<p class="text-justify">{{summaryText}}</p><a href="blog-details.html?id={{id}}" class="read-more">Read more...</a></article>{{else}}<p>No results found.</p>{{/each}}
     </script>
     <script id="pagination-template" type="text/x-handlebars-template">{{#each items}}<li><a href="{{url}}" class="{{#if active}}active{{/if}}" {{#if active}}aria-current="page"{{/if}}>{{number}}</a></li>{{/each}}</script>
 
@@ -168,20 +168,18 @@
 
 <script src="js/toast.js"></script><script src="js/ui.js"></script>
 <script type="module">
-import { fetchPublicContent, renderView } from './js/23880218.js';
+import { fetchBlogPage, renderView } from './js/23880218.js';
 (async function () {
   try {
-    const { information, categories } = await fetchPublicContent();
     const params = new URLSearchParams(location.search);
     const category = params.get('category');
     const keyword = (params.get('keyword') || '').trim().toLocaleLowerCase();
-    const blogCategories = categories.filter(item => item.type === 'blogs');
-    const matches = information.filter(item => item.isBlog && (!category || category === 'All' || String(item.category_id) === category) && [item.title, item.summaryText, item.descriptionText].join(' ').toLocaleLowerCase().includes(keyword));
-    const total = Math.ceil(matches.length / 2);
-    const page = Math.min(Math.max(1, Number.parseInt(params.get('page'), 10) || 1), Math.max(1, total));
+    const { information: matches, categories: blogCategories, page, total } = await fetchBlogPage({ category, keyword, page: params.get('page') });
     const pages = Array.from({ length: total }, (_, i) => { const query = new URLSearchParams(); if (category) query.set('category', category); if (keyword) query.set('keyword', params.get('keyword')); query.set('page', String(i + 1)); return { number: i + 1, url: 'blogs.html?' + query, active: i + 1 === page }; });
+    if (page > 1) pages.unshift({ number: 'Previous', url: pages[page - 2].url });
+    if (page < total) { const query = new URLSearchParams(params); query.set('page', page + 1); pages.push({ number: 'Next', url: 'blogs.html?' + query }); }
     renderView('categories-template', 'categories', { base: 'blogs.html', items: blogCategories });
-    renderView('blogs-template', 'blogs', { items: matches.slice((page - 1) * 2, page * 2) });
+    renderView('blogs-template', 'blogs', { items: matches });
     renderView('pagination-template', 'pagination', { items: pages });
     const selected = document.getElementById(`category${category || 'All'}`)?.querySelector('a'); if (selected) { selected.classList.add('active'); selected.setAttribute('aria-current', 'page'); }
     document.querySelectorAll('#categories a').forEach(link => { if (keyword) { const url = new URL(link.href); url.searchParams.set('keyword', params.get('keyword')); link.href = url.href; } });

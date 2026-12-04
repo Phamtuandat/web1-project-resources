@@ -98,17 +98,17 @@
       <div class="flex flex-col md:grid md:grid-cols-[6.5fr_3.5fr] gap-8">
         <div class="order-2 md:order-1"><div id="details" class="py-8" aria-live="polite">Loading...</div>
           <form id="form-add-comment" hidden><h2 class="font-heading text-3xl pb-8">Leave a comment</h2><label for="message">Your comment</label><textarea id="message" rows="4" maxlength="2000" required class="block w-full p-3.5 border rounded-base" placeholder="Write your thoughts here..."></textarea><label><input id="remember" type="checkbox" required> I agree with the <a href="#">terms and conditions</a>.</label><button type="submit" class="float-end bg-cyan-600 text-white px-4 py-2.5 rounded-base">Submit Comment</button></form>
-          <div id="comments" aria-live="polite"></div>
+          <p id="comment-signin" hidden><a href="login.html" class="read-more">Sign in to leave a comment.</a></p><div id="comments" aria-live="polite"></div>
         </div>
         <div class="order-1 md:order-2"><h1 class="font-heading text-7xl mb-8">Categories</h1><ul id="categories" class="space-y-2">Loading...</ul></div>
       </div>
     </section>
     <script id="categories-template" type="text/x-handlebars-template">
-<li id="categoryAll"><a href="{{base}}" class="read-more">Show All</a></li>
-{{#each items}}<li id="category{{id}}"><a href="{{../base}}?category={{id}}" class="read-more">{{name}}</a></li>{{/each}}
+<li id="categoryAll" class="flex items-center gap-2"><img src="images/marker1.png" alt=""><a href="{{base}}" class="read-more">Show All</a></li>
+{{#each items}}<li id="category{{id}}" class="flex items-center gap-2"><img src="images/marker1.png" alt=""><a href="{{../base}}?category={{id}}" class="read-more">{{name}}</a></li>{{/each}}
 </script>
-    <script id="blog-detail-template" type="text/x-handlebars-template"><article><h2 class="text-3xl font-heading">{{title}}</h2>{{#if imagepath}}<img src="{{imagepath}}" alt="{{title}}" class="block w-full my-8 rounded-xl">{{/if}}<p>{{summaryText}}</p>{{#each paragraphs}}<p class="py-2">{{this}}</p>{{/each}}</article></script>
-    <script id="comments-template" type="text/x-handlebars-template"><div class="bg-heading text-white py-2 px-4 clear-both rounded-xl">Comments ({{items.length}})</div>{{#each items}}<div class="py-4"><p class="font-semibold">Anonymous</p><p class="text-justify py-4">{{message}}</p><hr></div>{{/each}}</script>
+    <script id="blog-detail-template" type="text/x-handlebars-template"><article><h2 class="text-3xl font-heading">{{title}}</h2><p class="text-sm py-2">by {{authorName}} in <a href="blogs.html?category={{category_id}}" class="read-more">{{categoryName}}</a> on {{date}}</p>{{#if imagepath}}<img src="{{imagepath}}" alt="{{title}}" class="block w-full my-8 rounded-xl">{{/if}}<p>{{summaryText}}</p>{{#each paragraphs}}<p class="py-2">{{this}}</p>{{/each}}</article></script>
+    <script id="comments-template" type="text/x-handlebars-template"><div class="bg-heading text-white py-2 px-4 clear-both rounded-xl">Comments ({{items.length}})</div>{{#each items}}<div class="py-4"><p class="font-semibold">{{authorName}}</p><time class="text-sm">{{date}}</time><p class="text-justify py-4">{{message}}</p><hr></div>{{/each}}</script>
 
     <!-- Footer -->
     <footer class="w-full bg-[url('images/bg-footer.gif')] bg-gray-600 bg-repeat text-white text-center py-4">
@@ -203,7 +203,7 @@
 
 <script src="js/toast.js"></script><script src="js/ui.js"></script>
 <script type="module">
-import { fetchPublicContent, fetchDetail, fetchComments, postComment, renderView } from './js/23880218.js';
+import { fetchPublicContent, fetchDetail, fetchComments, postComment, renderView, supabase } from './js/23880218.js';
 (async function () {
   const id = new URLSearchParams(location.search).get('id') || '35';
   const form = document.getElementById('form-add-comment');
@@ -213,9 +213,12 @@ import { fetchPublicContent, fetchDetail, fetchComments, postComment, renderView
     const blog = information.find(item => String(item.id) === id && item.isBlog);
     if (!blog || !detail) { document.getElementById('details').textContent = 'Content not found.'; return; }
     const comments = await fetchComments(id);
-    renderView('blog-detail-template', 'details', { ...detail, summaryText: blog.summaryText });
+    renderView('blog-detail-template', 'details', { ...detail, authorName: blog.authorName, date: blog.date, categoryName: blog.categoryName, summaryText: blog.summaryText });
     renderView('comments-template', 'comments', { items: comments });
-    form.hidden = false;
+    supabase.auth.onAuthStateChange((_event, session) => {
+      form.hidden = !session;
+      document.getElementById('comment-signin').hidden = Boolean(session);
+    });
     form.addEventListener('submit', async event => {
       event.preventDefault();
       const button = form.querySelector('button[type="submit"]');

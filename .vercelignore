@@ -1,0 +1,13 @@
+.git
+.local
+.env
+.env.*
+node_modules
+data
+test
+reports
+supabase
+src
+README.md
+*.zip
+*.log
